@@ -29,9 +29,10 @@ ldid -S"$WIDGET_ENTITLEMENTS" "$WIDGET/LyricsWidget"
 ldid -S"$APP_ENTITLEMENTS" "$APP/CarLyrics"
 
 for binary in "$WIDGET/LyricsWidget" "$APP/CarLyrics"; do
+  entitlements="$(ldid -e "$binary")"
   echo "Entitlements $(basename "$binary"):"
-  ldid -e "$binary"
-  ldid -e "$binary" | grep -q "$APP_GROUP" || fail "App Group $APP_GROUP tidak tertanam di $binary"
+  echo "$entitlements"
+  grep -qF "$APP_GROUP" <<<"$entitlements" || fail "App Group $APP_GROUP tidak tertanam di $binary"
 done
 
 rm -rf "$OUT_DIR" "$IPA"

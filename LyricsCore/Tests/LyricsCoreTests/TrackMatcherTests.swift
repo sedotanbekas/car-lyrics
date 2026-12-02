@@ -100,8 +100,26 @@ final class TrackMatcherTests: XCTestCase {
 
     func testSimilarityScores() {
         XCTAssertEqual(TrackMatcher.similarity("abc", "abc"), 2)
-        XCTAssertEqual(TrackMatcher.similarity("abc", "abcdef"), 1)
+        XCTAssertEqual(TrackMatcher.similarity("abc", "abc def"), 1)
+        XCTAssertEqual(TrackMatcher.similarity("def", "abc def"), 1)
         XCTAssertEqual(TrackMatcher.similarity("abc", "xyz"), 0)
         XCTAssertEqual(TrackMatcher.similarity("", "abc"), 0)
+    }
+
+    func testSimilarityOnlyMatchesWholeWords() {
+        XCTAssertEqual(TrackMatcher.similarity("ed", "edward"), 0)
+        XCTAssertEqual(TrackMatcher.similarity("abc", "abcdef"), 0)
+    }
+
+    func testShortArtistDoesNotMatchInsideLongerName() {
+        let shortArtistTrack = TrackInfo(id: "x", title: "Langit Malam", artists: ["Ed"], album: "", duration: 200)
+
+        XCTAssertNil(TrackMatcher.bestMatch(for: shortArtistTrack, among: [candidate(id: 1, artist: "Edward")]))
+    }
+
+    func testTrackWithoutArtistsMatchesOnTitleAndDuration() {
+        let localFile = TrackInfo(id: "local:x", title: "Langit Malam", artists: [], album: "", duration: 200)
+
+        XCTAssertEqual(TrackMatcher.bestMatch(for: localFile, among: [candidate(id: 3)])?.id, 3)
     }
 }

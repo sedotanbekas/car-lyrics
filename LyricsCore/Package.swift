@@ -5,7 +5,8 @@ let package = Package(
     name: "LyricsCore",
     platforms: [.iOS(.v17), .macOS(.v13)],
     products: [
-        .library(name: "LyricsCore", targets: ["LyricsCore"])
+        // Statis supaya di-link langsung ke app dan widget, bukan framework terpisah di IPA.
+        .library(name: "LyricsCore", type: .static, targets: ["LyricsCore"])
     ],
     targets: [
         .target(name: "LyricsCore"),

@@ -11,7 +11,8 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Jangan batalkan run di main: job publish menghapus lalu membuat ulang rilis "latest".
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   core-tests:

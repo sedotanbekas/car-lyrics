@@ -9,7 +9,7 @@ struct ReloadSpikeIntent: AppIntent {
 
     func perform() async throws -> some IntentResult {
         SharedStore.current?.appendLog("tombol muat ulang ditekan", source: .widget)
-        WidgetCenter.shared.reloadTimelines(ofKind: SyncTestWidget.kind)
+        WidgetCenter.shared.reloadTimelines(ofKind: WidgetKind.syncTest)
         return .result()
     }
 }

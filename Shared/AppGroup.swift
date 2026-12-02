@@ -40,9 +40,13 @@ enum AppGroup {
         return Resolution(identifier: nil, containerURL: nil, candidates: candidates)
     }
 
-    /// Di iOS, container grup yang tidak ada di entitlements tidak bisa ditulisi.
+    /// Di iOS, container grup yang tidak ada di entitlements tidak bisa dibaca maupun ditulisi.
+    /// File probe hanya ditulis sekali; setelah itu cukup dicek keberadaannya.
     private static func isWritable(_ directory: URL) -> Bool {
         let probe = directory.appendingPathComponent(probeFileName)
+        if FileManager.default.fileExists(atPath: probe.path) {
+            return true
+        }
         do {
             try Data().write(to: probe, options: .atomic)
             return true

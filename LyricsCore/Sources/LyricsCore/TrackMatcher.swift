@@ -2,8 +2,9 @@ import Foundation
 
 /// Memilih hasil LRCLIB yang paling cocok dengan lagu yang sedang diputar.
 ///
-/// Aturan: durasi harus dalam toleransi, judul dan artis harus cocok (sama atau saling memuat
-/// setelah dinormalisasi). Urutan prioritas: punya lirik bersinkron, skor kecocokan, selisih durasi.
+/// Aturan: durasi harus dalam toleransi, judul dan artis harus cocok (sama, atau salah satu
+/// memuat yang lain sebagai kata utuh, setelah dinormalisasi). Lagu tanpa artis (mis. file lokal)
+/// cukup cocok judulnya. Urutan prioritas: punya lirik bersinkron, skor kecocokan, selisih durasi.
 public enum TrackMatcher {
     public static let defaultDurationTolerance: TimeInterval = 2
 
@@ -23,7 +24,7 @@ public enum TrackMatcher {
             let titleScore = similarity(title, normalize(candidate.trackName))
             let candidateArtist = normalize(candidate.artistName)
             let artistScore = artists.map { similarity($0, candidateArtist) }.max() ?? 0
-            guard titleScore > 0, artistScore > 0 else { return nil }
+            guard titleScore > 0, artists.isEmpty || artistScore > 0 else { return nil }
 
             return ScoredCandidate(
                 candidate: candidate,
@@ -36,11 +37,14 @@ public enum TrackMatcher {
         return scored.min(by: ScoredCandidate.ranksBefore)?.candidate
     }
 
-    /// 2 = sama persis, 1 = salah satu memuat yang lain, 0 = tidak cocok.
+    /// 2 = sama persis, 1 = salah satu memuat yang lain sebagai kata utuh, 0 = tidak cocok.
+    /// Input harus sudah dinormalisasi (kata dipisah satu spasi).
     static func similarity(_ lhs: String, _ rhs: String) -> Int {
         guard !lhs.isEmpty, !rhs.isEmpty else { return 0 }
         if lhs == rhs { return 2 }
-        return (lhs.contains(rhs) || rhs.contains(lhs)) ? 1 : 0
+        let paddedLeft = " \(lhs) "
+        let paddedRight = " \(rhs) "
+        return (paddedLeft.contains(paddedRight) || paddedRight.contains(paddedLeft)) ? 1 : 0
     }
 
     /// Huruf kecil tanpa diakritik, tanpa bagian dalam kurung, tanpa akhiran " - Remastered"

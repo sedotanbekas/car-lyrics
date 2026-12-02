@@ -3,6 +3,12 @@ import LyricsCore
 import SwiftUI
 import WidgetKit
 
+/// ID widget. Sengaja di luar tipe `Widget` (yang terisolasi ke main actor)
+/// supaya bisa dipakai dari AppIntent tanpa melompat ke main actor.
+enum WidgetKind {
+    static let syncTest = "SyncTestWidget"
+}
+
 /// Widget uji Fase 1: berganti "Baris N" tiap 3 detik lewat timeline entries,
 /// supaya ketepatan waktu bisa dibandingkan dengan jam berdetik di bawahnya.
 enum SpikeConfig {
@@ -92,10 +98,8 @@ struct SyncTestView: View {
 }
 
 struct SyncTestWidget: Widget {
-    static let kind = "SyncTestWidget"
-
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: Self.kind, provider: SyncTestProvider()) { entry in
+        StaticConfiguration(kind: WidgetKind.syncTest, provider: SyncTestProvider()) { entry in
             SyncTestView(entry: entry)
         }
         .configurationDisplayName("Tes Sinkron CarLyrics")
