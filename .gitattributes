@@ -1,0 +1,3 @@
+# Semua file teks memakai LF supaya skrip bash jalan di runner macOS
+# walaupun repo diedit dari Windows.
+* text=auto eol=lf

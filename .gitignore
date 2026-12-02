@@ -1,0 +1,14 @@
+# Proyek Xcode dibuat ulang dari project.yml (XcodeGen)
+*.xcodeproj
+*.xcworkspace
+xcuserdata/
+DerivedData/
+build/
+
+# Swift Package Manager
+.build/
+.swiftpm/
+
+# Sistem
+.DS_Store
+Thumbs.db

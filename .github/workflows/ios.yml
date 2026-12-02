@@ -1,0 +1,98 @@
+name: iOS
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core-tests:
+    name: LyricsCore tests
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Versi Swift
+        run: swift --version
+
+      - name: Test + coverage
+        run: swift test --package-path LyricsCore --enable-code-coverage
+
+      - name: Cek coverage minimal 80%
+        run: |
+          CODECOV_JSON="$(swift test --package-path LyricsCore --show-codecov-path)"
+          python3 scripts/check_coverage.py "$CODECOV_JSON" 80
+
+  build-ipa:
+    name: Build IPA tanpa tanda tangan
+    needs: core-tests
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Pasang XcodeGen + ldid
+        run: brew install xcodegen ldid
+
+      - name: Buat proyek Xcode
+        run: xcodegen generate
+
+      - name: Build (tanpa tanda tangan)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project CarLyrics.xcodeproj \
+            -scheme CarLyrics \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            -quiet \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Bungkus IPA
+        run: bash scripts/package-ipa.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CarLyrics-ipa
+          path: build/CarLyrics.ipa
+          retention-days: 14
+
+  publish:
+    name: Rilis "latest"
+    needs: build-ipa
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: CarLyrics-ipa
+
+      - name: Ganti pre-release "latest"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if gh release view latest >/dev/null 2>&1; then
+            gh release delete latest --yes --cleanup-tag
+          fi
+          gh release create latest CarLyrics.ipa \
+            --prerelease \
+            --target "$GITHUB_SHA" \
+            --title "Build terbaru (${GITHUB_SHA::7})" \
+            --notes "Build otomatis dari commit $GITHUB_SHA. Pasang lewat AltStore: My Apps → + → pilih CarLyrics.ipa."
